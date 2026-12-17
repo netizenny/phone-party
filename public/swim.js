@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { newSwimmer, press, step, meter, DIST, ZONES } from './swim-logic.js';
 import { rank } from './sprint-logic.js';
-import { createStage, makeAthlete, laneZ, SKIN, countdownText, box, flat, LANE_W } from './stadium.js';
+import { createStage, makeSplit, makeParticles, noiseTexture, makeAthlete, laneZ, SKIN, countdownText, box, flat, LANE_W } from './stadium.js';
 
 const COUNTDOWN = 3;
 const AFTER_FIRST = 15;   // race ends this long after the first finisher
@@ -13,6 +13,7 @@ function buildPool(scene) {
   const deck = new THREE.Mesh(new THREE.PlaneGeometry(DIST + 30, POOL_W + 8), flat('#d8dde3'));
   deck.rotation.x = -Math.PI / 2; deck.position.set(DIST / 2, 0.02, 0); deck.receiveShadow = true; scene.add(deck);
   const water = new THREE.Mesh(new THREE.PlaneGeometry(DIST, POOL_W), flat('#2f9fd8'));
+  water.material.map = noiseTexture(DIST / 6, 1, { freq: 0.05, depth: 0.55, seed: 3 });
   water.rotation.x = -Math.PI / 2; water.position.set(DIST / 2, 0.04, 0); water.receiveShadow = true; scene.add(water);
 
   // End walls and starting blocks.
@@ -30,6 +31,7 @@ function buildPool(scene) {
     floats.setColorAt(id, c.set(x < 5 || x > DIST - 5 ? '#e63946' : k % 4 < 2 ? '#ffffff' : '#1d8cf8'));
   }
   scene.add(floats);
+  return water.material.map;
 }
 
 // Athlete lying face-down along +x, head at the group origin.
@@ -60,7 +62,7 @@ function poseSwimmer(s, x, v, dt) {
 
 export function startSwim({ players, container, isPaused, onDone }) {
   const stage = createStage(container);
-  buildPool(stage.scene);
+  const water = buildPool(stage.scene);
   stage.hint.innerHTML = 'Tap <b>◀</b> <b>▶</b> to swim · press <b>A</b> in the <span style="color:#7cdc6b">green</span> to breathe for a boost · don\'t spam A!';
 
   // Breath meter: zones from ZONES, a marker sweeps left to right while the swimmer must breathe.
@@ -83,6 +85,8 @@ export function startSwim({ players, container, isPaused, onDone }) {
   });
   const bySlot = Object.fromEntries(swimmers.map(r => [r.slot, r]));
 
+  const fx = makeParticles(stage.scene);
+  const split = makeSplit(container, players);
   let t = -COUNTDOWN, firstFinish = null, ended = false;
 
   stage.loop((dt) => {
@@ -98,6 +102,14 @@ export function startSwim({ players, container, isPaused, onDone }) {
     stage.big.textContent = countdownText(t);
     stage.hint.hidden = t > 4;
 
+    fx.update(dt);
+    water.offset.x += dt * 0.03;
+    water.offset.y = Math.sin(t * 0.8) * 0.04;
+    for (const r of swimmers) if (r.strokes !== (r.splashed || 0)) {
+      r.splashed = r.strokes;
+      fx.burst(r.x - 0.5, 0.15, laneZ(r.slot), ['#ffffff', '#bfe9ff'], { n: 8, speed: 1.3, up: 2.5, life: 0.6 });
+    }
+    const views = split?.update(swimmers, dt, DIST);
     for (const r of swimmers) {
       poseSwimmer(r.s, r.x, r.v, dt);
       const name = r.player.name;
@@ -109,20 +121,22 @@ export function startSwim({ players, container, isPaused, onDone }) {
         : breathe ? `${name} · BREATHE (A)`
         : r.falseStart && t < 1 ? `${name} false start!`
         : showFeedback ? `${name} · ${r.feedback}` : name;
-      stage.placeTag(r.tag, r.x - 0.5, 1.2, laneZ(r.slot), text);
+      stage.placeTag(r.tag, r.x - 0.5, 1.2, laneZ(r.slot), text, split?.of(r.slot));
 
       const f = meter(r, t);
       r.meter.el.hidden = !breathe || f >= 1;
       if (!r.meter.el.hidden) {
         r.meter.marker.style.left = f * 100 + '%';
-        stage.placeEl(r.meter.el, r.x - 0.5, 1.2, laneZ(r.slot), 40); // just above the name tag
+        stage.placeEl(r.meter.el, r.x - 0.5, 1.2, laneZ(r.slot), 40, split?.of(r.slot)); // just above the name tag
       }
     }
+    if (views) return { x: 0, views, cheer: t > 0 };
     return { x: Math.min(Math.max(...swimmers.map(r => r.x)), DIST), cheer: t > 0 };
   });
 
   function showResults() {
     const results = rank(swimmers);
+    split?.hide();
     stage.showResults('50m Freestyle', results.map(res => {
       const p = bySlot[res.slot].player;
       return { place: res.place, name: p.name, color: p.color,

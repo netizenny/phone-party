@@ -1,10 +1,11 @@
 // Shared 3D stage for every event: renderer, lights, stands, athletes, name tags, countdown and results.
 import * as THREE from 'three';
+import FastNoiseLite from './FastNoiseLite.js';
 
 export const LANE_W = 1.6;
 export const laneZ = (slot) => (slot - 1.5) * LANE_W;
 export const SKIN = ['#f1c27d', '#8d5524', '#e0ac69', '#c68642'];
-export const MEDAL = ['🥇', '🥈', '🥉'];
+export const MEDAL = ['1st', '2nd', '3rd', '4th'];
 export const countdownText = (t) => (t < 0 ? String(Math.ceil(-t)) : t < 0.8 ? 'GO!' : '');
 
 export const flat = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
@@ -15,10 +16,37 @@ export function box(w, h, d, mat, x = 0, y = 0, z = 0) {
   return m;
 }
 
+// Seamless light/dark mottling that multiplies over a material's own colour. repeat = tiles across the mesh.
+export function noiseTexture(repeatX, repeatY, { freq = 0.06, depth = 0.25, seed = 1 } = {}) {
+  const N = 256, canvas = document.createElement('canvas');
+  canvas.width = canvas.height = N;
+  const ctx = canvas.getContext('2d'), img = ctx.createImageData(N, N);
+  const noise = new FastNoiseLite(seed);
+  noise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
+  noise.SetFrequency(1);
+  const R = freq * N / (2 * Math.PI), TAU = 2 * Math.PI / N;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    // Sampling around two circles makes the left/right and top/bottom edges match.
+    const n = (noise.GetNoise(R * Math.cos(x * TAU), R * Math.sin(x * TAU), R * Math.cos(y * TAU))
+             + noise.GetNoise(R * Math.sin(y * TAU) + 40, R * Math.cos(x * TAU), R * Math.sin(x * TAU))) / 2;
+    const v = 255 * Math.min(1, 1 - depth / 2 + n * depth), i = (y * N + x) * 4;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.anisotropy = 4;
+  return tex;
+}
+
 // Red track with white lane lines from x = from to x = to.
 export function addTrack(scene, from, to) {
   const len = to - from, cx = (from + to) / 2;
   const track = new THREE.Mesh(new THREE.PlaneGeometry(len, LANE_W * 4 + 1.2), flat('#c8553d'));
+  track.material.map = noiseTexture(len / 4, 2, { freq: 0.25, depth: 0.3, seed: 2 });
   track.rotation.x = -Math.PI / 2; track.position.set(cx, 0.01, 0); track.receiveShadow = true; scene.add(track);
   for (let i = 0; i <= 4; i++) {
     const line = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.06), flat('#ffffff'));
@@ -67,6 +95,79 @@ export function poseAthlete(a, x, v, dt, cheer = false) {
   a.arms[1].rotation.z = cheer ? Math.PI * 0.9 : swing * 1.1;
 }
 
+// One chase camera per player for events where everyone moves at once (null with 1 player: normal camera).
+// 2 players = left/right halves, 3-4 = quarters; with 3, the spare quarter follows the leader and shows standings.
+export function makeSplit(container, players) {
+  if (players.length < 2) return null;
+  const rects = players.length === 2 ? [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]]
+    : [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]];
+  const views = rects.map((rect, i) => {
+    const el = document.createElement('div');
+    el.className = 'ski-view';
+    Object.assign(el.style, { left: rect[0] * 100 + '%', top: rect[1] * 100 + '%', width: rect[2] * 100 + '%', height: rect[3] * 100 + '%' });
+    if (!players[i]) el.innerHTML = '<div class="ski-board"></div>';
+    container.appendChild(el);
+    return { rect, el, camera: new THREE.PerspectiveCamera(48, 1, 0.1, 400), x: null };
+  });
+  return {
+    views,
+    of: (slot) => views[players.findIndex(p => p.slot === slot)],
+    // racers: [{ slot, x, finish, player }], same order as players. Camera stops following past maxX.
+    update(racers, dt, maxX) {
+      const order = [...racers].sort((a, b) => (a.finish ?? Infinity) - (b.finish ?? Infinity) || b.x - a.x);
+      views.forEach((v, i) => {
+        const r = racers[i] || order[0], own = !!racers[i], z = own ? laneZ(r.slot) : 0;
+        const goal = Math.min(r.x, maxX);
+        v.x = v.x === null ? goal : v.x + (goal - v.x) * Math.min(1, dt * 5);
+        v.camera.position.set(v.x - (own ? 4.5 : 7), own ? 4.6 : 9, z + (own ? 7.5 : 14));
+        v.camera.lookAt(v.x + 1.5, 0.6, z);
+        v.camera.aspect = v.rect[2] * container.clientWidth / (v.rect[3] * container.clientHeight);
+        v.camera.updateProjectionMatrix();
+        v.camera.updateMatrixWorld();
+        if (!own) v.el.firstElementChild.innerHTML = '<b>Standings</b>' + order.map((o, k) =>
+          `<div style="--c:${o.player.color}">${k + 1}. ${o.player.name} <span>${o.finish !== null ? o.finish.toFixed(2) + 's' : Math.round(o.x) + ' m'}</span></div>`).join('');
+      });
+      return views;
+    },
+    hide: () => views.forEach(v => v.el.hidden = true),
+  };
+}
+
+// Particle bursts: splashes, dirt, snow, confetti. burst() spawns, update(dt) runs every frame.
+export function makeParticles(parent, max = 600) {
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), flat('#ffffff'), max);
+  mesh.frustumCulled = false;
+  const live = [], m = new THREE.Matrix4(), c = new THREE.Color();
+  mesh.count = 0;
+  mesh.setColorAt(0, c);
+  parent.add(mesh);
+  return {
+    burst(x, y, z, colors, { n = 24, speed = 3, up = 4, life = 0.9, gravity = 9.8 } = {}) {
+      for (let i = 0; i < n && live.length < max; i++) {
+        const a = Math.random() * Math.PI * 2, s = Math.random() * speed, l = life * (0.6 + Math.random() * 0.4);
+        live.push({ x, y, z, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: up * (0.4 + Math.random() * 0.6),
+                    t: l, life: l, gravity, color: colors[(Math.random() * colors.length) | 0] });
+      }
+    },
+    update(dt) {
+      for (let i = live.length - 1; i >= 0; i--) {
+        const p = live[i];
+        if ((p.t -= dt) <= 0) { live.splice(i, 1); continue; }
+        p.vy -= p.gravity * dt;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      }
+      live.forEach((p, i) => {
+        const k = p.t / p.life;
+        mesh.setMatrixAt(i, m.makeScale(k, k, k).setPosition(p.x, p.y, p.z));
+        mesh.setColorAt(i, c.set(p.color));
+      });
+      mesh.count = live.length;
+      mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+    },
+  };
+}
+export const CONFETTI = ['#e63946', '#1d8cf8', '#2ec4b6', '#ffb703', '#9b5de5'];
+
 // stadium: false skips the grass and the stands (for events with their own world, like skiing).
 // shadows: false for events where players spread far apart (the sun's shadow box only covers ~40 m).
 export function createStage(container, { stadium = true, shadows = true } = {}) {
@@ -89,6 +190,7 @@ export function createStage(container, { stadium = true, shadows = true } = {}) 
   let crowd = null;
   if (stadium) {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 300), flat('#7cc36b'));
+    ground.material.map = noiseTexture(40, 20, { depth: 0.4 });
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
     // Stands behind the far side, with a crowd of little blocks.
@@ -131,6 +233,7 @@ export function createStage(container, { stadium = true, shadows = true } = {}) 
     cancelAnimationFrame(raf);
     removeEventListener('resize', resize);
     renderer.dispose();
+    renderer.forceContextLoss(); // browsers cap live WebGL contexts, and a playlist opens one per event
     container.innerHTML = '';
   }
 
@@ -148,13 +251,14 @@ export function createStage(container, { stadium = true, shadows = true } = {}) 
     },
 
     // Bottom-centre of el sits on the 3D point. offsetY lifts it further, in pixels.
-    placeEl(el, x, y, z, offsetY = 0) {
-      v3.set(x, y, z).project(camera);
-      el.style.transform = `translate(${(v3.x + 1) / 2 * container.clientWidth}px, ${(1 - v3.y) / 2 * container.clientHeight - offsetY}px) translate(-50%, -100%)`;
+    placeEl(el, x, y, z, offsetY = 0, view = null) {
+      v3.set(x, y, z).project(view ? view.camera : camera);
+      const [left, top, w, h] = view ? view.rect : [0, 0, 1, 1];
+      el.style.transform = `translate(${(left + (v3.x + 1) / 2 * w) * container.clientWidth}px, ${(top + (1 - v3.y) / 2 * h) * container.clientHeight - offsetY}px) translate(-50%, -100%)`;
     },
 
-    placeTag(tag, x, y, z, text) {
-      this.placeEl(tag, x, y, z);
+    placeTag(tag, x, y, z, text, view = null) {
+      this.placeEl(tag, x, y, z, 0, view);
       tag.textContent = text;
     },
 
@@ -179,7 +283,12 @@ export function createStage(container, { stadium = true, shadows = true } = {}) 
         if (target.views) {
           const W = container.clientWidth, H = container.clientHeight;
           renderer.setScissorTest(true);
-          for (const { camera: cam, rect: [x, y, w, h] } of target.views) {
+          for (const { camera: cam, rect: [x, y, w, h], x: viewX } of target.views) {
+            if (viewX != null) { // shadows follow each view's own player
+              sun.position.set(viewX - 15, 30, 20);
+              sun.target.position.set(viewX, 0, 0);
+              sun.target.updateMatrixWorld();
+            }
             const px = [x * W, (1 - y - h) * H, w * W, h * H]; // WebGL counts y from the bottom
             renderer.setViewport(...px);
             renderer.setScissor(...px);
@@ -201,7 +310,7 @@ export function createStage(container, { stadium = true, shadows = true } = {}) 
     showResults(title, rows, onBack) {
       resultsBox.innerHTML = `<h2>${title}</h2>` + rows.map(r =>
         `<div class="row" style="--c:${r.color}"><span>${MEDAL[r.place - 1] || r.place}</span><b>${r.name}</b><span>${r.text}</span></div>`
-      ).join('') + `<button>Back to lobby</button>`;
+      ).join('') + `<button>${container.dataset.next || 'Back to menu'}</button>`;
       resultsBox.hidden = false;
       tags.forEach(t => t.hidden = true);
       resultsBox.querySelector('button').onclick = () => { dispose(); onBack(); };

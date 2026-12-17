@@ -1,7 +1,7 @@
 // Pole vault: bar goes up each round, one attempt per player per height, miss = out. Highest cleared wins.
 import * as THREE from 'three';
 import { newVaulter, input, update, vaultPos, swingX, swingY, rankVault, toBox,
-         BOX, ZONE, SWEET, BAR_X, MAT_TOP, START_H, STEP, REL_IDEAL } from './polevault-logic.js';
+         BOX, ZONE, SWEET, BAR_X, BODY_HALF, SWING_FLIP, MAT_TOP, START_H, STEP, REL_IDEAL } from './polevault-logic.js';
 import { createStage, addTrack, addLineAcross, makeAthlete, poseAthlete, laneZ, LANE_W, SKIN, countdownText, flat, box } from './stadium.js';
 
 const COUNTDOWN = 2.5;  // seconds showing whose turn it is before GO
@@ -69,10 +69,10 @@ export function startPoleVault({ players, container, isPaused, onDone }) {
       r.pole.scale.x = Math.hypot(dx, dy);
     };
     if (!r.planted) return set(r.x - 0.2, 1.0, r.x + POLE_LEN * 0.9, 1.9);
-    if (!r.vault) return set(BOX, 0.1, r.a.g.position.x + 0.15, r.a.g.position.y + 1.4);
+    if (!r.vault) return set(BOX, 0.1, r.hands.x, r.hands.y);
     // Pole stays planted and tips back after the release.
     const tf = Math.max(0, (r === active() ? t : r.vault.total + r.vault.t0) - r.vault.t0);
-    const ang = Math.min(Math.PI * 0.97, Math.atan2(r.vault.y0 + 1.4 - 0.1, r.vault.x0 - BOX) + tf * 1.6);
+    const ang = Math.min(Math.PI * 0.97, Math.atan2(r.vault.y0 + 0.35, r.vault.x0 - BOX) + tf * 1.6);
     set(BOX, 0.1, BOX + Math.cos(ang) * POLE_LEN, 0.1 + Math.sin(ang) * POLE_LEN);
   }
 
@@ -85,13 +85,16 @@ export function startPoleVault({ players, container, isPaused, onDone }) {
       return { x: r.x, y: 0 };
     }
     const tf = isActive ? t - (r.vault?.t0 ?? 0) : r.vault.total;
-    const { x, y, landed } = r.vault ? vaultPos(r.vault, tf) : { x: swingX(r.theta), y: swingY(r.theta, r.hBase), landed: false };
+    // Body swings feet-up on the pole, goes flat over the bar and lands on its back.
+    const { x, y, rot, landed } = r.vault ? vaultPos(r.vault, tf)
+      : { x: swingX(r.theta), y: swingY(r.theta, r.hBase) + BODY_HALF, rot: SWING_FLIP * Math.min(r.theta, 150) / 150 };
     poseAthlete(a, x, 0, 0, true);
-    // Body swings feet-up on the pole, then rights itself on the way down.
-    const flip = r.vault ? 2.4 * (1 - Math.min(1, Math.max(0, (tf - r.vault.tUp * 0.6) / (r.vault.total - r.vault.tUp * 0.6)))) : 2.4 * Math.min(r.theta, 150) / 150;
-    a.g.rotation.z = flip;
-    a.g.position.y = Math.max(0, y - 0.9) + (landed ? 0.1 : 0);
-    return { x, y };
+    const sin = Math.sin(rot), cos = Math.cos(rot);
+    a.g.rotation.z = rot;
+    a.g.position.x = x + BODY_HALF * sin; // the model's origin is its feet
+    a.g.position.y = y - BODY_HALF * cos;
+    r.hands = { x: x - 0.6 * sin, y: y + 0.6 * cos };
+    return { x, y, landed };
   }
 
   function drawPanel(r, pos) {
@@ -115,7 +118,7 @@ export function startPoleVault({ players, container, isPaused, onDone }) {
   }
 
   stage.loop((dt) => {
-    const cur = active();
+    const cur = active() || { result: null }; // nobody is up once the results are showing
     if (!isPaused() && playing) {
       t += dt;
       update(cur, dt, t);
@@ -124,10 +127,11 @@ export function startPoleVault({ players, container, isPaused, onDone }) {
         playing = false;
         if (cur.result === 'clear') { msg = `CLEARED ${barH().toFixed(2)} m!`; cur.best = barH(); }
         else { msg = `MISS! ${cur.player.name} is out`; cur.outRound = level + 1; }
-        if (cur.result === 'miss' && cur.vault && cur.vault.peak < barH() + 0.05) barFall = 0; // bar comes down with them
         setTimeout(nextTurn, 2200);
       }
     }
+    // A missed bar comes down as the body reaches it.
+    if (barFall === null && cur.vault?.hitsBar && t - cur.vault.t0 >= cur.vault.tUp) barFall = 0;
     if (barFall !== null) { barFall += dt; bar.position.y = Math.max(MAT_TOP + 0.05, barH() - 4.9 * barFall * barFall); }
     else bar.position.y = barH();
 

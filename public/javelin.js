@@ -1,7 +1,7 @@
 // Javelin: 3 rounds, players take turns one at a time in their own lane, best throw counts.
 import * as THREE from 'three';
 import { newThrower, input, update, rankBest, toLine, LINE, G, RELEASE_H, ROUNDS, IDEAL, WARN_AT } from './javelin-logic.js';
-import { createStage, addTrack, addLineAcross, makeAthlete, poseAthlete, laneZ, SKIN, countdownText, flat, box } from './stadium.js';
+import { createStage, makeParticles, addTrack, addLineAcross, makeAthlete, poseAthlete, laneZ, SKIN, countdownText, flat, box } from './stadium.js';
 
 const COUNTDOWN = 2.5; // seconds showing whose turn it is before GO
 const DANGER_M = 4;    // panel turns red this close to the line…
@@ -50,6 +50,7 @@ function makePanel(player) {
 
 export function startJavelin({ players, container, isPaused, onDone }) {
   const stage = createStage(container);
+  const fx = makeParticles(stage.scene);
   addTrack(stage.scene, -15, LINE);
   addLineAcross(stage.scene, LINE - WARN_AT, 0.25, '#ffd166'); // yellow warning line
   addLineAcross(stage.scene, LINE, 0.4);
@@ -117,6 +118,7 @@ export function startJavelin({ players, container, isPaused, onDone }) {
   }
 
   stage.loop((dt) => {
+    fx.update(dt);
     const cur = active();
     if (!isPaused() && playing) {
       t += dt;
@@ -137,6 +139,10 @@ export function startJavelin({ players, container, isPaused, onDone }) {
     for (const r of throwers) {
       poseAthlete(r.a, r.x, r.v, r === cur ? dt : 0, typeof r.result === 'number' && r.v < 2);
       const j = placeJavelin(r);
+      if (j.landed && r.dug !== r.flight) {
+        r.dug = r.flight;
+        fx.burst(r.flight.landX, 0.1, laneZ(r.slot) + 0.35, ['#8a5a2b', '#a9743f', '#7cc36b'], { n: 40, speed: 2.5, up: 4.5 });
+      }
       if (r === cur) { camX = j.x; if (r.flight && !j.landed) lift = j.y; }
       const name = r.player.name;
       const text = r.result === 'foul' ? `${name} FOUL`

@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { makeCourse, newSkier, input, step, steer, LEN, HALF_W, CRASH_STUN } from './ski-logic.js';
 import { rank } from './sprint-logic.js';
-import { createStage, makeAthlete, SKIN, countdownText, box, flat } from './stadium.js';
+import FastNoiseLite from './FastNoiseLite.js';
+import { createStage, makeParticles, makeAthlete, SKIN, countdownText, box, flat } from './stadium.js';
 
 const COUNTDOWN = 3;
 const AFTER_FIRST = 20;  // race ends this long after the first finisher
@@ -24,16 +25,30 @@ function addTrees(group, spots) {
   const leaves = new THREE.InstancedMesh(new THREE.ConeGeometry(1.1, 2.8, 6), flat('#2f7d4a'), spots.length);
   const m = new THREE.Matrix4(), c = new THREE.Color();
   spots.forEach(({ x, z, s = 1 }, i) => {
-    trunk.setMatrixAt(i, m.makeScale(s, s, s).setPosition(x, 0.4 * s, z));
-    leaves.setMatrixAt(i, m.makeScale(s, s, s).setPosition(x, 2.1 * s, z));
+    const y = groundY(x, z);
+    trunk.setMatrixAt(i, m.makeScale(s, s, s).setPosition(x, y + 0.4 * s, z));
+    leaves.setMatrixAt(i, m.makeScale(s, s, s).setPosition(x, y + 2.1 * s, z));
     leaves.setColorAt(i, c.set(i % 3 ? '#2f7d4a' : '#3c9a5b'));
   });
   group.add(trunk, leaves);
 }
 
+const noise = new FastNoiseLite(11);
+noise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
+noise.SetFrequency(0.035);
+
+// Drifts and hills beside the run. Exactly 0 on the piste, so the physics stay flat.
+function groundY(x, z) {
+  const off = Math.min(1, Math.max(0, (Math.abs(z) - HALF_W - 1.5) / 14));
+  return off * off * (3 - 2 * off) * (3.5 + 3.5 * noise.GetNoise(x, z));
+}
+
 function buildMountain(group, course) {
-  const snow = new THREE.Mesh(new THREE.PlaneGeometry(LEN + 300, 200), flat('#f7fafc'));
-  snow.rotation.x = -Math.PI / 2; snow.position.x = LEN / 2; group.add(snow);
+  const geo = new THREE.PlaneGeometry(LEN + 300, 200, 200, 50).rotateX(-Math.PI / 2).translate(LEN / 2, 0, 0);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setY(i, groundY(pos.getX(i), pos.getZ(i)));
+  geo.computeVertexNormals();
+  group.add(new THREE.Mesh(geo, flat('#f7fafc')));
 
   // Piste edge markers, start and finish lines, finish arch.
   for (let x = 0; x <= LEN; x += 10)
@@ -47,9 +62,12 @@ function buildMountain(group, course) {
 
   // Forest beside the piste so it reads as a mountain run, then the course trees.
   const forest = [];
-  for (let x = -20; x < LEN + 120; x += 3) for (const side of [-1, 1])
-    forest.push({ x: x + Math.random() * 3, z: side * (HALF_W + 3 + Math.random() * 30), s: 1 + Math.random() * 0.8 });
-  addTrees(group, [...course, ...forest]);
+  for (let x = -20; x < LEN + 120; x += 1.5) for (const side of [-1, 1]) {
+    const fx = x + Math.random() * 1.5, z = side * (HALF_W + 3 + Math.random() * 45);
+    const dense = noise.GetNoise(fx * 0.9 + 500, z * 0.9); // trees only where this is high: clumps and clearings
+    if (dense > -0.05) forest.push({ x: fx, z, s: 1 + Math.random() * 0.5 + Math.max(0, dense) });
+  }
+  addTrees(group, [...course.map(t => ({ ...t, s: 0.8 })), ...forest]); // 0.8: branches end where the TREE_R hitbox does
 }
 
 function makeSkier(color, skin) {
@@ -88,6 +106,7 @@ export function startSki({ players, container, isPaused, onDone }) {
   stage.scene.add(world);
   const course = makeCourse();
   buildMountain(world, course);
+  const fx = makeParticles(world);
   world.updateMatrixWorld(true);
   const toWorld = (x, y, z) => world.localToWorld(new THREE.Vector3(x, y, z));
 
@@ -126,6 +145,11 @@ export function startSki({ players, container, isPaused, onDone }) {
         ended = true;
         setTimeout(showResults, 1500);
       }
+    }
+    fx.update(dt);
+    for (const r of skiers) if (r.crashes !== (r.puffed || 0)) {
+      r.puffed = r.crashes;
+      fx.burst(r.x, 0.8, r.z, ['#ffffff', '#cfe3f3'], { n: 50, speed: 4, up: 5 });
     }
     stage.big.textContent = countdownText(t);
     stage.hint.hidden = t > 3;

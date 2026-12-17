@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newVaulter, input, update, vaultPos, rankVault, BOX, BAR_X, SWEET, MAT_TOP } from '../public/polevault-logic.js';
+import { newVaulter, input, update, vaultPos, rankVault, BOX, BAR_X, SWEET, MAT_TOP, BODY_HALF } from '../public/polevault-logic.js';
 
 // Tap A/B at 8/s until x reaches plantAt, press ▲, then press ▲ again once theta reaches releaseAt degrees.
 function attempt(barH, plantAt, releaseAt) {
@@ -36,10 +36,44 @@ test('never releasing still ends the attempt', () => {
   assert.notEqual(attempt(3, BOX - SWEET, 999).result, null);
 });
 
-test('the jump peaks over the bar and lands on the mat', () => {
+// Closest the drawn body's centre line ever gets to the bar, over the whole flight.
+function closest(v, barH) {
+  let best = Infinity;
+  for (let tf = 0; tf <= v.total; tf += 0.005) {
+    const p = vaultPos(v, tf);
+    for (let s = -BODY_HALF; s <= BODY_HALF; s += 0.05)
+      best = Math.min(best, Math.hypot(p.x - s * Math.sin(p.rot) - BAR_X, p.y + s * Math.cos(p.rot) - barH));
+  }
+  return best;
+}
+
+test('a cleared jump never draws the body through the bar', () => {
+  for (const plantAt of [BOX - 3, BOX - 2, BOX - SWEET, BOX - 0.3])
+    for (const rel of [90, 120, 135, 150, 165, 179, 999]) {
+      const peak = attempt(3, plantAt, rel).vault.peak;
+      for (const barH of [peak, peak - 0.2]) {
+        if (barH < 3) continue;
+        const r = attempt(barH, plantAt, rel);
+        assert.equal(r.result, 'clear');
+        assert.ok(closest(r.vault, barH) > 0.28, `${plantAt} ${rel} ${barH}`);
+      }
+    }
+});
+
+test('a missed jump is drawn hitting the bar', () => {
+  const peak = attempt(3, BOX - SWEET, 150).vault.peak;
+  for (const by of [0.01, 0.2, 0.6]) {
+    const r = attempt(peak + by, BOX - SWEET, 150);
+    assert.equal(r.result, 'miss');
+    assert.ok(closest(r.vault, peak + by) < 0.26);
+    assert.ok(r.vault.hitsBar);
+  }
+  assert.ok(!attempt(peak + 1.5, BOX - SWEET, 150).vault.hitsBar, 'far short: the bar stays up');
+});
+
+test('the jump lands on the mat', () => {
   const v = attempt(3, BOX - SWEET, 150).vault;
-  assert.ok(Math.abs(vaultPos(v, v.tUp).x - BAR_X) < 1e-6);
-  assert.equal(vaultPos(v, v.total).y, MAT_TOP);
+  assert.ok(Math.abs(vaultPos(v, v.total).y - MAT_TOP - 0.3) < 1e-6);
   assert.ok(vaultPos(v, v.total).landed);
 });
 

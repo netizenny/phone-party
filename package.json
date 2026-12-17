@@ -1,9 +1,12 @@
 {
   "name": "phone-party",
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/"
+    "test": "node --test"
   },
   "dependencies": {
     "qrcode": "^1.5.4",
