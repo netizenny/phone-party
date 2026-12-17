@@ -1,6 +1,6 @@
 // 100m sprint: countdown, race and results on the big screen.
 import { newRunner, press, step, rank, DIST } from './sprint-logic.js';
-import { createStage, makeSplit, makeParticles, CONFETTI, addTrack, addLineAcross, makeAthlete, poseAthlete, laneZ, SKIN, countdownText, box, flat, LANE_W } from './stadium.js';
+import { createStage, addTrack, addLineAcross, makeAthlete, poseAthlete, laneZ, SKIN, countdownText, box, flat, LANE_W } from './stadium.js';
 
 const COUNTDOWN = 3;      // seconds of 3-2-1 before GO
 const AFTER_FIRST = 12;   // race ends this long after the first finisher
@@ -24,8 +24,6 @@ export function startSprint({ players, container, isPaused, onDone }) {
   });
   const bySlot = Object.fromEntries(runners.map(r => [r.slot, r]));
 
-  const fx = makeParticles(stage.scene);
-  const split = makeSplit(container, players);
   let t = -COUNTDOWN, firstFinish = null, ended = false;
 
   stage.loop((dt) => {
@@ -41,24 +39,16 @@ export function startSprint({ players, container, isPaused, onDone }) {
     stage.big.textContent = countdownText(t);
     stage.hint.hidden = t > 2;
 
-    fx.update(dt);
-    for (const r of runners) if (r.finish !== null && !r.partied) {
-      r.partied = true;
-      fx.burst(r.x, 2.5, laneZ(r.slot), CONFETTI, { n: 70, speed: 3, up: 5, life: 2, gravity: 4 });
-    }
-    const views = split?.update(runners, dt, DIST + 4);
     for (const r of runners) {
       poseAthlete(r.a, r.x, r.v, dt, r.finish !== null && r.v < 3);
       stage.placeTag(r.tag, r.x, 2.2, laneZ(r.slot),
-        r.player.name + (r.finish !== null ? ` ${r.finish.toFixed(2)}s` : r.falseStart && t < 1 ? ' false start!' : ''), split?.of(r.slot));
+        r.player.name + (r.finish !== null ? ` ${r.finish.toFixed(2)}s` : r.falseStart && t < 1 ? ' false start!' : ''));
     }
-    if (views) return { x: 0, views, cheer: t > 0 };
     return { x: Math.min(Math.max(...runners.map(r => r.x)), DIST + 4), cheer: t > 0 };
   });
 
   function showResults() {
     const results = rank(runners);
-    split?.hide();
     stage.showResults('100m Sprint', results.map(res => {
       const p = bySlot[res.slot].player;
       return { place: res.place, name: p.name, color: p.color,

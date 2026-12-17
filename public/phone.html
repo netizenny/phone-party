@@ -4,49 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Controller</title>
-<link rel="preconnect" href="https://api.fontshare.com">
-<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
-<link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,800&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none; font-family: 'Cabinet Grotesk', system-ui, sans-serif;
-               background: #ffd249; color: #0a0a0a; }
-  #status { position: absolute; top: 0; left: 0; right: 0; min-height: 56px; padding: 14px; text-align: center;
-            font-weight: 800; font-size: 22px; background: var(--c, #f5c63c); border-radius: 0 0 28px 28px; }
-  .pad { position: absolute; inset: 64px 0 0 0; display: flex; align-items: center; justify-content: space-around; }
-  .dpad { display: grid; grid-template: repeat(3, 76px) / repeat(3, 76px); gap: 4px; }
+  html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none; font-family: system-ui, sans-serif;
+               background: #1b2a3a; color: #fff; }
+  #status { position: absolute; top: 0; left: 0; right: 0; padding: 10px; text-align: center;
+            font-weight: 700; font-size: 20px; background: var(--c, #555); }
+  .pad { position: absolute; inset: 50px 0 0 0; display: flex; align-items: center; justify-content: space-around; }
+  .dpad { display: grid; grid-template: repeat(3, 70px) / repeat(3, 70px); }
   .dpad button[data-b="U"] { grid-area: 1 / 2; } .dpad button[data-b="L"] { grid-area: 2 / 1; }
   .dpad button[data-b="R"] { grid-area: 2 / 3; } .dpad button[data-b="D"] { grid-area: 3 / 2; }
-  .ab { display: grid; grid-template: 100px 100px / 100px 100px; gap: 10px; }
-  .ab button[data-b="A"] { grid-area: 1 / 2; border-radius: 50%; background: #f53fd6; }
-  .ab button[data-b="B"] { grid-area: 2 / 1; border-radius: 50%; background: #a4f6f8; }
-  button { border: 0; border-radius: 22px; background: #ffffff; color: #0a0a0a; font: 800 30px 'Cabinet Grotesk', system-ui, sans-serif;
-           transition: transform .08s; }
-  button.down { background: var(--c, #888) !important; transform: scale(.93); }
-  #nameForm { position: absolute; inset: 64px 0 0 0; display: flex; flex-direction: column; align-items: center;
-              justify-content: center; gap: 18px; }
-  #nameForm label { font-size: 44px; font-weight: 800; letter-spacing: -0.035em; }
-  #nameForm input { font: 500 26px 'Cabinet Grotesk', system-ui, sans-serif; padding: 16px; width: min(300px, 86vw); border-radius: 22px; border: 0;
-                    background: #fff; text-align: center; -webkit-user-select: text; user-select: text; }
-  #nameForm input:focus { outline: 4px solid #0a0a0a; }
-  #nameForm button { padding: 16px 48px; background: #f53fd6; }
-  #ready { position: absolute; left: 20px; right: 20px; top: 84px; bottom: 24px; border-radius: 36px; background: #f53fd6;
-           font-size: min(17vw, 120px); letter-spacing: -0.035em; }
-  #ready.on { background: var(--c); }
-  /* Ping-pong: motion controller */
-  #pp { position: absolute; inset: 64px 0 0 0; display: flex; flex-direction: column; align-items: center;
-        justify-content: space-evenly; padding: 12px; text-align: center; }
-  #ppScore { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
-  #ppCue { font-size: 26px; font-weight: 800; min-height: 1.2em; padding: 6px 18px; border-radius: 999px; }
-  #ppCue.go { background: #0a0a0a; color: #fff; }
-  #recenter { width: min(78vw, 320px); height: min(30vh, 220px); border-radius: 36px; background: #fff; font-size: 40px; }
-  #recenter.down, #recenter:active { background: var(--c); }
-  #gauge { width: 130px; height: 130px; }
-  #gauge .face { transition: fill .15s; }
-  #ppTilt { font-size: 18px; font-weight: 500; min-height: 1.2em; }
-  #enableMotion { position: absolute; left: 20px; right: 20px; top: 84px; bottom: 24px; border-radius: 36px; background: #f53fd6;
-                  font-size: min(10vw, 52px); line-height: 1.1; padding: 20px; }
-  #enableMotion small { display: block; font-size: 20px; font-weight: 500; margin-top: 14px; }
+  .ab { display: grid; grid-template: 90px 90px / 90px 90px; gap: 10px; }
+  .ab button[data-b="A"] { grid-area: 1 / 2; border-radius: 50%; } .ab button[data-b="B"] { grid-area: 2 / 1; border-radius: 50%; }
+  button { border: 0; border-radius: 12px; background: #3a4d63; color: #fff; font-size: 28px; font-weight: 700; }
+  button.down { background: var(--c, #888); }
+  #nameForm { position: absolute; inset: 50px 0 0 0; display: flex; flex-direction: column; align-items: center;
+              justify-content: center; gap: 16px; background: #1b2a3a; }
+  #nameForm input { font-size: 24px; padding: 12px; width: 260px; border-radius: 12px; border: 4px solid var(--c, #888);
+                    text-align: center; -webkit-user-select: text; user-select: text; }
+  #nameForm button { padding: 14px 40px; background: var(--c, #888); }
   [hidden] { display: none !important; }
   @media (orientation: portrait) {
     .pad { flex-direction: column; justify-content: space-evenly; }
@@ -64,17 +40,6 @@
     <button data-b="A">A</button><button data-b="B">B</button>
   </div>
 </div>
-<button id="ready" hidden>ready</button>
-<div id="pp" hidden>
-  <div id="ppScore"></div>
-  <div id="ppCue"></div>
-  <button id="recenter">Recenter</button>
-  <svg id="gauge" viewBox="-65 -65 130 130" aria-hidden="true">
-    <g id="paddle"><rect x="-7" y="22" width="14" height="38" rx="5" fill="#8a5a2b"/><ellipse class="face" cx="0" cy="-8" rx="38" ry="38" fill="#fff" stroke="#0a0a0a" stroke-width="5"/></g>
-  </svg>
-  <div id="ppTilt"></div>
-</div>
-<button id="enableMotion" hidden>Calibrate &amp; enable motion<small>Hold your phone like a paddle handle: upright, screen facing sideways. Then tap.</small></button>
 <form id="nameForm" hidden>
   <label for="name">Your name</label>
   <input id="name" maxlength="12" autocomplete="off" required>
@@ -95,48 +60,15 @@
 
   const releaseAll = () => document.querySelectorAll('button.down').forEach(b => b.classList.remove('down'));
 
-  let me = null, ui = { screen: 'lobby', ready: [], leader: null };
-  const readyBtn = document.getElementById('ready');
-  // Ping-pong: the phone is the paddle. pp = { slots, names, score, server, phase, cue } from the big screen.
-  const ppBox = document.getElementById('pp'), enableBtn = document.getElementById('enableMotion');
-  let pp = null, motionOn = false;
-  function render() {
-    if (!me) return;
-    const { slot, name } = me, lobby = ui.screen === 'lobby', menu = !lobby && ui.screen !== 'playing';
-    // Motion screen only while a ping-pong match is live; on the results card the d-pad comes back so the leader can press A.
-    const pingpong = !!name && ui.screen === 'playing' && ui.game === 'pingpong' && !!pp && pp.phase !== 'over';
-    const side = pp ? pp.slots.indexOf(slot) : -1;
+  socket.on('joined', ({ slot, color, name }) => {
+    document.body.style.setProperty('--c', color);
+    status.textContent = name ? `${name} (P${slot + 1})` : `You are P${slot + 1}`;
     form.hidden = !!name;
-    readyBtn.hidden = !name || !lobby;
-    pad.hidden = !name || lobby || pingpong;
-    ppBox.hidden = !pingpong || (side >= 0 && !motionOn);
-    enableBtn.hidden = !pingpong || side < 0 || motionOn;
-    if (pingpong) {
-      const other = pp.names[1 - side];
-      document.getElementById('ppScore').textContent = side < 0 ? `${pp.names[0]} ${pp.score[0]} – ${pp.score[1]} ${pp.names[1]}`
-        : `You ${pp.score[side]} – ${pp.score[1 - side]} ${other}`;
-      const cue = document.getElementById('ppCue');
-      cue.textContent = side < 0 ? 'Watching' : pp.cue[side];
-      cue.classList.toggle('go', side >= 0 && pp.server === side && (pp.phase === 'serve' || pp.phase === 'toss'));
-      document.getElementById('recenter').hidden = document.getElementById('gauge').hidden = side < 0;
-    }
-    const isReady = ui.ready.includes(slot);
-    readyBtn.classList.toggle('on', isReady);
-    readyBtn.textContent = isReady ? "you're in" : 'ready';
-    status.textContent = !name ? `You are P${slot + 1}`
-      : menu ? (ui.leader === slot ? 'You pick: arrows, A to choose, B back' : `${name}, P${ui.leader + 1} is picking`)
-      : `${name} (P${slot + 1})`;
-  }
-  socket.on('joined', (m) => {
-    me = m;
-    document.body.style.setProperty('--c', m.color);
-    render();
-    if (!m.name) nameInput.focus();
+    pad.hidden = !name;
+    if (!name) nameInput.focus();
   });
-  socket.on('screen', (s) => { ui = s; releaseAll(); render(); });
-  readyBtn.addEventListener('click', () => socket.emit('btn', { b: 'A', down: true }));
   socket.on('full', () => status.textContent = 'Game is full (4 players)');
-  socket.on('kicked', () => { status.textContent = 'Removed by host – refresh to join again'; me = null; pad.hidden = form.hidden = readyBtn.hidden = true; });
+  socket.on('kicked', () => { status.textContent = 'Removed by host – refresh to join again'; pad.hidden = form.hidden = true; });
   socket.on('disconnect', (reason) => {
     releaseAll();
     if (reason !== 'io server disconnect') status.textContent = 'Reconnecting…';
@@ -152,7 +84,7 @@
     socket.emit('name', nameInput.value);
   });
 
-  pad.querySelectorAll('button[data-b]').forEach(btn => {
+  pad.querySelectorAll('button').forEach(btn => {
     const send = (down) => (e) => {
       e.preventDefault();
       if (btn.classList.contains('down') === down) return;
@@ -163,58 +95,6 @@
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btn.addEventListener(ev, send(false)));
   });
   document.addEventListener('contextmenu', e => e.preventDefault());
-
-  socket.on('pp', (s) => { pp = s; render(); });
-
-  // Motion: orientation gives the paddle tilt (relative to the last Recenter), acceleration spikes are swings.
-  let M = null, detect = null, zero = null, nowM = null, rot = { rx: 0, ry: 0, rz: 0 }, lastTilt = 0, listening = false;
-  import('/motion-logic.js').then((m) => { M = m; detect = m.createSwingDetector(); });
-  const tiltText = document.getElementById('ppTilt'), paddle = document.getElementById('paddle'), face = paddle.querySelector('.face');
-
-  function onOrientation(e) {
-    if (!M || e.beta === null) return;
-    nowM = M.rotationMatrix(e.alpha, e.beta, e.gamma);
-    if (!zero) zero = nowM;
-    rot = M.relativeRotation(zero, nowM);
-    if (!motionOn) { motionOn = true; render(); } // only trust permission once events really arrive
-    const now = performance.now();
-    if (now - lastTilt > 33) { lastTilt = now; socket.volatile.emit('tilt', rot); }
-    const { spinX, spinY } = M.spinFromRot(rot);
-    paddle.setAttribute('transform', `rotate(${(spinY * 35).toFixed(1)})`);
-    face.setAttribute('ry', (38 * (1 - Math.abs(spinX) * 0.55)).toFixed(1));
-    const curve = Math.abs(spinY) > 0.45 && Math.abs(spinY) >= Math.abs(spinX);
-    face.setAttribute('fill', curve ? (spinY > 0 ? '#3ddc84' : '#a259ff') : spinX > 0.2 ? '#ff7a1c' : spinX < -0.2 ? '#2f7bff' : '#fff');
-    tiltText.textContent = [spinX > 0.2 ? 'topspin' : spinX < -0.2 ? 'backspin' : 'flat', Math.abs(spinY) > 0.2 ? `curve ${spinY > 0 ? 'right' : 'left'}` : '']
-      .filter(Boolean).join(' · ');
-  }
-  function onMotion(e) {
-    if (!detect) return;
-    const a = e.acceleration, g = e.accelerationIncludingGravity;
-    const mag = a && a.x !== null ? Math.hypot(a.x, a.y, a.z) : g && g.x !== null ? Math.abs(Math.hypot(g.x, g.y, g.z) - 9.81) : 0;
-    const peak = detect(mag, performance.now());
-    if (peak !== null) socket.emit('swing', { power: peak, ...M.spinFromRot(rot) });
-  }
-  function listen() {
-    if (listening) return;
-    listening = true;
-    addEventListener('deviceorientation', onOrientation);
-    addEventListener('devicemotion', onMotion);
-  }
-  enableBtn.addEventListener('click', () => {
-    // iOS: both permission prompts must start inside the tap, before any await.
-    const asks = [window.DeviceMotionEvent, window.DeviceOrientationEvent]
-      .filter(E => E && typeof E.requestPermission === 'function').map(E => E.requestPermission());
-    // Motion-only play means nobody touches the screen, so keep the iPhone from auto-locking (Safari 16.4+).
-    keepAwake();
-    Promise.all(asks).then((answers) => {
-      if (answers.every(a => a === 'granted')) { zero = null; listen(); }
-      else status.textContent = 'Motion blocked: close Safari, open again and allow Motion';
-    }).catch(() => { status.textContent = 'Motion needs the https:// link'; });
-  });
-  function keepAwake() { navigator.wakeLock?.request('screen').catch(() => {}); }
-  // The lock is dropped whenever the page is hidden; take it again when it comes back.
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && listening) keepAwake(); });
-  document.getElementById('recenter').addEventListener('click', () => { if (nowM) { zero = nowM; rot = { rx: 0, ry: 0, rz: 0 }; } });
 </script>
 </body>
 </html>

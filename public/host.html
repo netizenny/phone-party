@@ -3,86 +3,48 @@
 <head>
 <meta charset="utf-8">
 <title>Phone Party</title>
-<link rel="preconnect" href="https://api.fontshare.com">
-<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
-<link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,800&display=swap" rel="stylesheet">
 <style>
-  :root { --ink: #0a0a0a; --yellow: #ffd249; --white: #ffffff; --pink: #ffc4ef; --cyan: #a4f6f8; --orange: #f9a21f;
-          --accent: #f53fd6; --r: 28px; --m: clamp(20px, 2.6vw, 44px); }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: 'Cabinet Grotesk', system-ui, sans-serif; background: var(--yellow); color: var(--ink);
-         min-height: 100vh; }
-  button { font: inherit; color: var(--ink); cursor: pointer; border: 0; }
-  button:focus { outline: none; }
-  .screen { min-height: 100vh; padding: var(--m); display: flex; flex-direction: column; gap: var(--m); }
-  h1, h2.title { margin: 0; font-weight: 800; letter-spacing: -0.035em; line-height: 0.88; }
-  h1 { font-size: clamp(72px, 10.5vw, 200px); }
-  h2.title { font-size: clamp(56px, 8vw, 150px); }
-  .lead { margin: 0; font-size: clamp(20px, 1.9vw, 34px); font-weight: 500; line-height: 1.25; max-width: 30ch; }
-  .btn { background: var(--accent); border-radius: 999px; padding: .65em 1.4em; font-weight: 800;
-         font-size: clamp(20px, 1.9vw, 32px); transition: transform .12s; align-self: flex-start; }
-  .btn.plain { background: var(--white); }
-  .btn:disabled { opacity: .35; cursor: default; }
-  [data-nav]:not(:disabled):hover, [data-nav].focus { transform: scale(1.04) rotate(-1deg); }
-  [data-nav].focus { outline: 6px solid var(--ink); outline-offset: 4px; }
-
-  #lobby .top { flex: 1; display: grid; grid-template-columns: 1fr auto; gap: var(--m); align-items: center; }
-  #lobby .words { display: flex; flex-direction: column; gap: clamp(20px, 2.6vw, 40px); }
-  .join { background: var(--white); border-radius: var(--r); padding: 22px; text-align: center; transform: rotate(3deg);
-          width: clamp(250px, 24vw, 430px); }
-  .join svg { width: 100%; height: auto; display: block; }
-  .join p { margin: 10px 0 0; font-size: clamp(16px, 1.2vw, 22px); font-weight: 500; overflow-wrap: anywhere; }
-  .join p b { display: block; font-weight: 800; font-size: 1.35em; }
-  .players { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-  .card { position: relative; min-height: clamp(130px, 21vh, 230px); border-radius: var(--r); background: var(--surface, #f5c63c);
-          padding: 18px 22px; display: flex; flex-direction: column; justify-content: space-between;
-          font-size: clamp(18px, 1.6vw, 28px); font-weight: 500; transition: transform .1s; }
-  .card.on, .card.off { background: var(--c); }
-  .card.off { opacity: .55; }
-  .card.press { transform: scale(1.04) rotate(-1.5deg); }
-  .card .name { font-size: clamp(30px, 3.4vw, 64px); font-weight: 800; letter-spacing: -0.035em; line-height: .95; overflow-wrap: anywhere; }
-  .card .state { font-weight: 800; }
-  .card.ready .state { background: var(--ink); color: var(--white); border-radius: 999px; padding: 6px 16px; align-self: flex-start; }
-  .card .kick { position: absolute; top: 12px; right: 12px; background: #ffffff99; border-radius: 999px; font-size: 15px;
-                font-weight: 500; padding: 6px 12px; }
-
-  #games { background: var(--pink); }
-  #modes { background: var(--cyan); }
-  #events { background: var(--white); }
-  #events .btn.plain { background: var(--yellow); }
-  #standings { background: var(--orange); }
-  .tiles { flex: 1; display: grid; gap: 14px; }
-  .tiles.three { grid-template-columns: 1.35fr 1fr .85fr; }
-  .tiles.six { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
-  .tile { border-radius: var(--r); padding: clamp(20px, 2.2vw, 38px); text-align: left; display: flex; flex-direction: column;
-          justify-content: space-between; gap: 16px; background: var(--f, var(--yellow)); transition: transform .12s; min-height: 160px; }
-  .tile b { font-weight: 800; letter-spacing: -0.035em; line-height: .9; font-size: clamp(38px, 4.6vw, 96px); }
-  .tiles.six .tile b { font-size: clamp(32px, 3.6vw, 72px); }
-  .tile span { font-size: clamp(18px, 1.5vw, 28px); font-weight: 500; line-height: 1.25; }
-  .tile.solo { max-width: 1200px; }
-  .table { display: flex; flex-direction: column; gap: 12px; flex: 1; }
-  .table div { background: var(--c); border-radius: var(--r); padding: 18px 28px; display: grid; grid-template-columns: 2.4em 1fr auto;
-               align-items: baseline; font-size: clamp(28px, 3vw, 56px); font-weight: 800; }
-
-  #pause { position: fixed; inset: 0; z-index: 10; background: rgba(10, 10, 10, .82); color: #fff; display: flex;
-           flex-direction: column; align-items: center; justify-content: center; font-size: 72px; font-weight: 800;
+  body { margin: 0; font-family: system-ui, sans-serif; background: #bfe3f5; color: #1b2a3a;
+         display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+  #lobby { display: flex; flex-direction: column; align-items: center; width: 100%; }
+  h1 { margin: 32px 0 8px; font-size: 48px; }
+  .join { display: flex; gap: 24px; align-items: center; background: #fff; padding: 16px 24px; border-radius: 16px; }
+  .join svg { width: 200px; height: 200px; }
+  .join p { font-size: 22px; margin: 0; }
+  .players { display: grid; grid-template-columns: repeat(4, minmax(0, 200px)); gap: 20px; margin-top: 40px;
+           width: min(860px, 95vw); justify-content: center; }
+  .card { position: relative; height: 200px; border-radius: 20px; background: #fff; border: 6px solid var(--c);
+          display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+          font-size: 28px; font-weight: 700; opacity: .4; transition: transform .05s, background .05s; }
+  .card.on { opacity: 1; }
+  .card.off { opacity: .7; border-style: dashed; }
+  .card.press { background: var(--c); color: #fff; transform: scale(1.06); }
+  .card small { font-size: 16px; font-weight: 600; }
+  .card .btn { font-size: 20px; height: 24px; }
+  .card .kick { position: absolute; top: 6px; right: 6px; border: 0; background: none; font-size: 18px;
+                cursor: pointer; opacity: .4; }
+  .card .kick:hover { opacity: 1; }
+  #pause { position: fixed; inset: 0; z-index: 10; background: rgba(27, 42, 58, .75); color: #fff; display: flex;
+           flex-direction: column; align-items: center; justify-content: center; font-size: 40px; font-weight: 700;
            pointer-events: none; }
-  #pause small { font-size: 26px; font-weight: 500; margin-top: 12px; }
+  #pause small { font-size: 22px; font-weight: 500; margin-top: 12px; }
   #removeBtns { display: flex; gap: 12px; margin-top: 20px; }
-  #removeBtns button, .event-ui .results button {
-    pointer-events: auto; font: 800 24px 'Cabinet Grotesk', system-ui, sans-serif; padding: 14px 28px; border: 0; border-radius: 999px;
-    background: var(--c, var(--accent)); color: var(--ink); cursor: pointer; }
+  #removeBtns button, .events button, .results button {
+    pointer-events: auto; font: 700 20px system-ui, sans-serif; padding: 12px 24px; border: 0; border-radius: 12px;
+    background: var(--c, #1b2a3a); color: #fff; cursor: pointer; }
+  .events { margin: 32px 0; display: flex; gap: 16px; }
+  .events button { font-size: 28px; padding: 18px 36px; }
+  .events button:disabled { opacity: .35; cursor: default; }
 
   /* Race screen */
   #game { position: fixed; inset: 0; overflow: hidden; }
   #game canvas { display: block; }
   .event-ui { position: absolute; inset: 0; pointer-events: none; color: #fff; }
-  .event-ui .big { position: absolute; top: 24%; width: 100%; text-align: center; font-size: min(160px, 12vw); font-weight: 800;
-                   letter-spacing: -0.035em; text-shadow: 0 6px 0 var(--ink); }
-  .event-ui .big.long { font-size: min(96px, 7vw); top: 12%; }
-  .event-ui .big.foul { color: #ff4d5a; top: 28%; font-size: min(120px, 9vw); }
-  .event-ui .hint { position: absolute; bottom: 6%; width: 100%; text-align: center; font-size: 32px; font-weight: 800;
-                    text-shadow: 0 3px 0 var(--ink); }
+  .event-ui .big { position: absolute; top: 24%; width: 100%; text-align: center; font-size: min(140px, 11vw); font-weight: 900;
+                    text-shadow: 0 6px 0 #1b2a3a; }
+  .event-ui .big.foul { color: #ff4d5a; top: 28%; font-size: min(110px, 8vw); }
+  .event-ui .hint { position: absolute; bottom: 6%; width: 100%; text-align: center; font-size: 32px; font-weight: 700;
+                     text-shadow: 0 3px 0 #1b2a3a; }
 
   /* Skiing split-screen views */
   .ski-view { position: absolute; box-sizing: border-box; border: 2px solid #fff; pointer-events: none; color: #fff;
@@ -142,12 +104,12 @@
   @keyframes blink { 50% { border-color: #e63946; } }
   .event-ui .tag { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 4px 12px; border-radius: 999px;
                     background: var(--c); font-size: 18px; font-weight: 700; }
-  .event-ui .results { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); min-width: 460px;
-                        background: var(--yellow); color: var(--ink); border-radius: var(--r); padding: 28px 32px; pointer-events: auto;
+  .event-ui .results { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); min-width: 420px;
+                        background: #fff; color: #1b2a3a; border-radius: 20px; padding: 24px 32px; pointer-events: auto;
                         display: flex; flex-direction: column; gap: 10px; }
-  .event-ui .results h2 { margin: 0 0 8px; font-size: 56px; font-weight: 800; letter-spacing: -0.035em; line-height: .95; }
-  .event-ui .row { display: grid; grid-template-columns: 64px 1fr auto; gap: 8px; align-items: center; font-size: 26px; font-weight: 500;
-                    background: var(--c); border-radius: 18px; padding: 10px 18px; }
+  .event-ui .results h2 { margin: 0 0 8px; text-align: center; font-size: 32px; }
+  .event-ui .row { display: grid; grid-template-columns: 50px 1fr auto; align-items: center; font-size: 24px;
+                    border-left: 8px solid var(--c); padding: 6px 12px; }
   .event-ui .results button { margin-top: 10px; }
 
   /* Pole vault player panels: run progress to the box (yellow = plant zone) and swing meter (green = let-go window) */
@@ -167,85 +129,25 @@
   .vpanel[data-state=go] { animation: blink .3s steps(2) infinite; }
   .vpanel[data-state=go] .vstatus, .vpanel[data-state=bad] .vstatus { color: #e63946; }
   .vpanel[data-state=good] .vstatus { color: #2e9e44; }
-  /* Ping-pong */
-  #pingpong { background: var(--cyan); }
-  .tiles.two { grid-template-columns: 1fr 1fr; }
-  .tiles.pp { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
-  .tiles.pp .tile b { font-size: clamp(32px, 3.6vw, 72px); }
-  .pp-board { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center;
-              pointer-events: none; font-weight: 800; color: var(--ink); }
-  .pp-board div { background: var(--c); border-radius: 999px; padding: 8px 22px 8px 14px; display: flex; gap: 10px; align-items: center;
-                  font-size: 26px; box-shadow: 0 4px 0 var(--ink); }
-  .pp-board i { font-style: normal; width: 1em; text-align: center; }
-  .pp-board b { font-size: 40px; min-width: 1.2em; text-align: right; }
-  .pp-board small { background: #fff; border-radius: 999px; padding: 6px 14px; font-size: 18px; }
-  .pp-sound { position: absolute; right: 16px; bottom: 16px; background: #fff; color: var(--ink); border-radius: 999px; padding: 8px 16px;
-              font-weight: 800; font-size: 18px; pointer-events: none; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<main class="screen" id="lobby">
-  <div class="top">
-    <div class="words">
-      <h1>phone<br>party</h1>
-      <p class="lead">Scan the code, type your name, hit ready. Your phone is the controller.<span id="wifi"><br>Phones need the same Wi-Fi as this screen.</span></p>
-      <button class="btn" data-nav id="toGames" disabled>Pick a game</button>
-    </div>
-    <div class="join">
-      {{QR}}
-      <p><b>Scan to join</b>{{URL}}</p>
-    </div>
+<div id="lobby">
+  <h1>Phone Party</h1>
+  <div class="join">
+    {{QR}}
+    <p>Scan to join<br><b>{{URL}}</b><br><small>Phones must be on the same Wi-Fi</small></p>
   </div>
   <div class="players" id="players"></div>
-</main>
-<main class="screen" id="games" hidden>
-  <h2 class="title">pick a game</h2>
-  <div class="tiles two">
-    <button class="tile" data-nav data-go="modes" style="--f:var(--yellow)">
-      <b>olympics</b><span>Sprint, javelin, swimming, skiing, pole vault and fencing. 1 to 4 players.</span></button>
-    <button class="tile" data-nav data-go="pingpong" style="--f:var(--cyan)">
-      <b>ping-pong</b><span>Swing your phone like a paddle. 1 player vs the computer, or 2 players. iPhone, motion on.</span></button>
+  <div class="events">
+    <button data-event="sprint" disabled>🏃 100m Sprint</button>
+    <button data-event="javelin" disabled>🎯 Javelin</button>
+    <button data-event="swim" disabled>🏊 Swimming</button>
+    <button data-event="ski" disabled>⛷️ Skiing</button>
+    <button data-event="polevault" disabled>🏑 Pole Vault</button>
   </div>
-  <button class="btn plain" data-nav data-go="lobby">Back</button>
-</main>
-<main class="screen" id="modes" hidden>
-  <h2 class="title">how many events?</h2>
-  <div class="tiles three">
-    <button class="tile" data-nav data-play="all" style="--f:var(--yellow)"><b>all 6</b><span>The full Olympics, one after another. Points add up.</span></button>
-    <button class="tile" data-nav data-play="half" style="--f:var(--pink)"><b>half, 3</b><span>Three events drawn at random. Points add up.</span></button>
-    <button class="tile" data-nav data-go="events" style="--f:var(--white)"><b>just one</b><span>Choose a single event.</span></button>
-  </div>
-  <button class="btn plain" data-nav data-go="games">Back</button>
-</main>
-<main class="screen" id="events" hidden>
-  <h2 class="title">which event?</h2>
-  <div class="tiles six">
-    <button class="tile" data-nav data-play="sprint" style="--f:var(--yellow)"><b>sprint</b><span>Tap A and B to run 100 m</span></button>
-    <button class="tile" data-nav data-play="javelin" style="--f:var(--pink)"><b>javelin</b><span>Run up, aim, let go before the line</span></button>
-    <button class="tile" data-nav data-play="swim" style="--f:var(--cyan)"><b>swimming</b><span>Mash the arrows, breathe in the green</span></button>
-    <button class="tile" data-nav data-play="ski" style="--f:var(--orange)"><b>skiing</b><span>Steer downhill, miss the trees</span></button>
-    <button class="tile" data-nav data-play="polevault" style="--f:var(--cyan)"><b>pole vault</b><span>Plant the pole, let go at the top</span></button>
-    <button class="tile" data-nav data-play="fencing" style="--f:var(--pink)"><b>fencing</b><span>Lunge with A, parry with B, first to 3</span></button>
-  </div>
-  <button class="btn plain" data-nav data-go="modes">Back</button>
-</main>
-<main class="screen" id="pingpong" hidden>
-  <h2 class="title">ping-pong</h2>
-  <div class="tiles pp">
-    <button class="tile" data-nav data-play="pingpong" data-ai="easy" style="--f:var(--white)"><b>vs cpu: easy</b><span>Slow balls, misses a lot.</span></button>
-    <button class="tile" data-nav data-play="pingpong" data-ai="medium" style="--f:var(--yellow)"><b>vs cpu: medium</b><span>A fair rally.</span></button>
-    <button class="tile" data-nav data-play="pingpong" data-ai="hard" style="--f:var(--pink)"><b>vs cpu: hard</b><span>Fast, spinny, rarely misses.</span></button>
-    <button class="tile" data-nav data-play="pingpong" data-ai="" style="--f:var(--orange)"><b>2 players</b><span>Split screen. The first two players play.</span></button>
-    <button class="tile" data-nav id="ppLen" style="--f:var(--white)"><b>game to 11</b><span>Press to switch between 11 and 6. Win by 2.</span></button>
-  </div>
-  <button class="btn plain" data-nav data-go="games">Back</button>
-</main>
-<main class="screen" id="standings" hidden>
-  <h2 class="title">final standings</h2>
-  <div class="table" id="table"></div>
-  <button class="btn" data-nav data-go="modes">Play again</button>
-</main>
+</div>
 <div id="game" hidden></div>
 <div id="pause" hidden>
   <div>Paused</div>
@@ -261,118 +163,50 @@
   import { startSwim } from '/swim.js';
   import { startSki } from '/ski.js';
   import { startPoleVault } from '/polevault.js';
-  import { startFencing } from '/fencing.js';
-  import { startPingPong } from '/pingpong.js';
-  const EVENTS = { sprint: startSprint, javelin: startJavelin, swim: startSwim, ski: startSki, polevault: startPoleVault, fencing: startFencing };
+  const EVENTS = { sprint: startSprint, javelin: startJavelin, swim: startSwim, ski: startSki, polevault: startPoleVault };
 
   const box = document.getElementById('players');
   const pause = document.getElementById('pause');
+  const lobby = document.getElementById('lobby');
   const gameBox = document.getElementById('game');
-  const toGames = document.getElementById('toGames');
+  const startBtns = document.querySelectorAll('[data-event]');
+  const pressed = [new Set(), new Set(), new Set(), new Set()];
   const socket = io({ query: { role: 'host' } });
   const label = (p) => p.name || `P${p.slot + 1}`;
-  let game = null, paused = false, players = [], screen = 'lobby', focus = 0, readyTimer = null;
-  let playlist = [], idx = 0, points = {}, resultsSince = 0, ppOptions = {}, ppTarget = 11;
-  const ready = new Set();
-  if (location.protocol === 'https:') document.getElementById('wifi').hidden = true;
+  let game = null, paused = false, players = [];
 
-  // shortcut: allows a 1-player game so you can test alone; the spec says 2-4, enforce later if wanted.
+  // shortcut: allows a 1-player race so you can test alone; the spec says 2-4, enforce later if wanted.
   const racers = () => players.filter(p => p.joined && p.connected && p.name);
-  const leader = () => racers()[0]?.slot ?? null;
-  const navItems = () => [...document.querySelectorAll(`#${screen} [data-nav]`)].filter(b => !b.disabled);
-  const paintFocus = () => {
-    document.querySelectorAll('.focus').forEach(b => b.classList.remove('focus'));
-    if (racers().length) navItems()[focus]?.classList.add('focus');
-  };
-  const tellPhones = () => socket.emit('screen', { screen, ready: [...ready], leader: leader(), game: screen === 'playing' ? playlist[idx] : null });
 
-  function show(id) {
-    screen = id;
-    focus = 0;
-    for (const s of ['lobby', 'games', 'modes', 'events', 'pingpong', 'standings']) document.getElementById(s).hidden = s !== id;
-    gameBox.hidden = id !== 'playing';
-    if (id === 'lobby') { ready.clear(); renderPlayers(); }
-    paintFocus();
-    tellPhones();
-  }
-
-  function renderPlayers() {
-    // Names are cleaned on the server (no < > & quotes), so they are safe to put in HTML.
-    box.innerHTML = players.map(p => `
-      <div class="card ${p.joined ? (p.connected ? 'on' : 'off') : ''} ${ready.has(p.slot) ? 'ready' : ''}" id="p${p.slot}" style="--c:${p.color}">
-        ${p.joined ? `<button class="kick" data-slot="${p.slot}" aria-label="Remove ${label(p)}">remove</button>` : ''}
-        <span>player ${p.slot + 1}</span>
-        <span class="name">${p.joined ? label(p) : 'open'}</span>
-        <span class="state">${!p.joined ? 'scan to join' : !p.connected ? 'reconnecting' : !p.name ? 'typing a name' : ready.has(p.slot) ? 'ready' : 'press ready'}</span>
-      </div>`).join('');
-    toGames.disabled = racers().length === 0;
-  }
-
-  function checkReady() {
-    clearTimeout(readyTimer);
-    const r = racers();
-    if (screen === 'lobby' && r.length && r.every(p => ready.has(p.slot)))
-      readyTimer = setTimeout(() => show('games'), 1200);
-  }
-
-  const shuffled = (list) => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  function play(what) {
-    const all = Object.keys(EVENTS);
-    playlist = what === 'all' ? all : what === 'half' ? shuffled(all).slice(0, all.length / 2) : [what];
-    idx = 0; points = {};
-    startEvent();
-  }
-  // Ping-pong is its own game, not an Olympics event, so it never joins the "all 6" or "half" playlists.
-  function playPingPong(ai) {
-    playlist = ['pingpong']; idx = 0; points = {};
-    ppOptions = { ai: ai || null, target: ppTarget };
-    startEvent();
-  }
-  function startEvent() {
-    if (!racers().length) return show('lobby');
-    show('playing');
-    resultsSince = 0;
-    gameBox.dataset.next = playlist.length === 1 ? 'Back to menu' : idx < playlist.length - 1 ? `Next event (${idx + 2} of ${playlist.length})` : 'Final standings';
-    const field = racers();
-    const start = playlist[idx] === 'pingpong' ? startPingPong : EVENTS[playlist[idx]];
-    game = start({
-      players: field, container: gameBox, isPaused: () => paused,
-      options: ppOptions, toPhones: (s) => socket.emit('pp', s),
-      onDone: (results) => {
-        game = null;
-        for (const r of results) points[r.slot] = (points[r.slot] || 0) + field.length + 1 - r.place;
-        if (++idx < playlist.length) return startEvent();
-        if (playlist.length === 1) return show(playlist[0] === 'pingpong' ? 'pingpong' : 'events');
-        const rows = players.filter(p => p.slot in points).sort((a, b) => points[b.slot] - points[a.slot]);
-        document.getElementById('table').innerHTML = rows.map(p =>
-          `<div style="--c:${p.color}"><span>${1 + rows.filter(o => points[o.slot] > points[p.slot]).length}</span><span>${label(p)}</span><span>${points[p.slot]} pts</span></div>`).join('');
-        show('standings');
-      },
+  startBtns.forEach(btn => btn.onclick = () => {
+    lobby.hidden = true;
+    gameBox.hidden = false;
+    game = EVENTS[btn.dataset.event]({
+      players: racers(), container: gameBox, isPaused: () => paused,
+      onDone: () => { game = null; gameBox.hidden = true; lobby.hidden = false; },
     });
-  }
-
-  document.addEventListener('click', (e) => {
-    const kick = e.target.closest('[data-slot]');
-    if (kick) return socket.emit('kick', Number(kick.dataset.slot));
-    const b = e.target.closest('button');
-    if (!b || b.disabled) return;
-    b.blur();
-    if (b === toGames) show('games');
-    else if (b.dataset.go) show(b.dataset.go);
-    else if (b.id === 'ppLen') { ppTarget = ppTarget === 11 ? 6 : 11; b.querySelector('b').textContent = `game to ${ppTarget}`; }
-    else if (b.dataset.play === 'pingpong') playPingPong(b.dataset.ai);
-    else if (b.dataset.play) play(b.dataset.play);
   });
 
-  socket.on('connect', tellPhones);
+  document.getElementById('removeBtns').addEventListener('click', (e) => {
+    const slot = e.target.dataset.slot;
+    if (slot !== undefined) socket.emit('kick', Number(slot));
+  });
+
   socket.on('players', (state) => {
     players = state.players;
     paused = state.paused;
-    for (const s of [...ready]) if (!racers().some(p => p.slot === s)) ready.delete(s);
-    renderPlayers();
-    checkReady();
-    paintFocus();
-    tellPhones();
+    startBtns.forEach(b => b.disabled = racers().length === 0);
+    // Names are cleaned on the server (no < > & quotes), so they are safe to put in HTML.
+    box.innerHTML = players.map(p => `
+      <div class="card ${p.joined ? (p.connected ? 'on' : 'off') : ''}" id="p${p.slot}" style="--c:${p.color}">
+        ${p.joined ? `<button class="kick" data-slot="${p.slot}" title="Remove player" aria-label="Remove ${label(p)}">✕</button>` : ''}
+        <small>P${p.slot + 1}</small>
+        <div>${p.joined ? label(p) : 'Waiting…'}</div>
+        <small>${!p.joined ? '' : !p.connected ? 'Reconnecting…' : p.name ? 'Ready' : 'Typing name…'}</small>
+        <div class="btn"></div>
+      </div>`).join('');
+    players.forEach(p => pressed[p.slot].clear());
+
     pause.hidden = !paused;
     const gone = players.filter(p => p.joined && !p.connected);
     document.getElementById('waiting').textContent = 'Waiting for ' + gone.map(label).join(', ') + ' to reconnect…';
@@ -380,38 +214,18 @@
       gone.map(p => `<button data-slot="${p.slot}" style="--c:${p.color}">Remove ${label(p)}</button>`).join('');
   });
 
-  socket.on('btn', ({ slot, b, down }) => {
-    if (screen === 'playing') {
-      const results = gameBox.querySelector('.results:not([hidden])');
-      if (!results) return game?.input(slot, b, down);
-      // On the results card only the leader's A moves on, and not in the first 2 s while people are still mashing.
-      resultsSince ||= performance.now();
-      if (down && b === 'A' && slot === leader() && performance.now() - resultsSince > 2000) results.querySelector('button').click();
-      return;
-    }
-    if (!down || !racers().some(p => p.slot === slot)) return;
-    if (screen === 'lobby') {
-      if (b !== 'A') return;
-      ready.has(slot) ? ready.delete(slot) : ready.add(slot);
-      renderPlayers();
-      checkReady();
-      return tellPhones();
-    }
-    if (slot !== leader()) return;
-    const items = navItems();
-    if (b === 'L' || b === 'U') focus = (focus + items.length - 1) % items.length;
-    if (b === 'R' || b === 'D') focus = (focus + 1) % items.length;
-    if (b === 'A') return items[focus]?.click();
-    if (b === 'B') return items.find(i => i.dataset.go && i.classList.contains('plain'))?.click();
-    paintFocus();
+  box.addEventListener('click', (e) => {
+    const slot = e.target.closest('.kick')?.dataset.slot;
+    if (slot !== undefined) socket.emit('kick', Number(slot));
   });
-  // Ping-pong motion from the phones.
-  socket.on('tilt', ({ slot, ...t }) => { if (screen === 'playing') game?.tilt?.(slot, t); });
-  socket.on('swing', ({ slot, ...m }) => { if (screen === 'playing') game?.swing?.(slot, m); });
-  // Start the 2 s results lock when the card appears, not at the first button press.
-  new MutationObserver(() => {
-    if (!resultsSince && gameBox.querySelector('.results:not([hidden])')) resultsSince = performance.now();
-  }).observe(gameBox, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+
+  socket.on('btn', ({ slot, b, down }) => {
+    if (game) return game.input(slot, b, down);
+    down ? pressed[slot].add(b) : pressed[slot].delete(b);
+    const card = document.getElementById('p' + slot);
+    card.classList.toggle('press', pressed[slot].size > 0);
+    card.querySelector('.btn').textContent = [...pressed[slot]].join(' ');
+  });
 </script>
 </body>
 </html>
